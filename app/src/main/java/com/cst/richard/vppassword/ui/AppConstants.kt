@@ -1,9 +1,5 @@
 package com.cst.richard.vppassword.ui
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccountBalanceWallet
-import androidx.compose.material.icons.filled.FactCheck
-import androidx.compose.material.icons.filled.VpnKey
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -74,9 +70,9 @@ enum class SortOrder(val id: Int) {
 }
 
 enum class EntryCategory(val id: Int, val icon: androidx.compose.ui.graphics.vector.ImageVector) {
-    PASSWORD(0, Icons.Default.VpnKey),
-    BACKUP_CODE(1, Icons.Default.FactCheck),
-    CRYPTO(2, Icons.Default.AccountBalanceWallet);
+    PASSWORD(0, AppIcons.VpnKey),
+    BACKUP_CODE(1, AppIcons.FactCheck),
+    CRYPTO(2, AppIcons.AccountBalanceWallet);
 
     fun getTitle(): String = when(this) {
         PASSWORD -> AppLanguage.t("Passwords", "普通密码", "普通密碼", "パスワード", "Mots de passe", "Passwörter", "비밀번호", "Contraseñas")

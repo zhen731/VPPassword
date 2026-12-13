@@ -84,7 +84,7 @@ fun PasswordItemCard(
                     )
                     if (entry.category == 1) {
                         Spacer(modifier = Modifier.width(8.dp))
-                        Icon(Icons.Default.FactCheck, null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
+                        Icon(AppIcons.FactCheck, null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
                     }
                 }
                 if (entry.account.isNotBlank()) {
@@ -123,9 +123,9 @@ fun PasswordItemCard(
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 val iconTint = MaterialTheme.colorScheme.onSurface
                 if (entry.category == 1) {
-                    IconButton(onClick = { showBackupCodeDialog = true }, modifier = Modifier.size(32.dp)) { Icon(Icons.Default.OpenInNew, null, modifier = Modifier.size(20.dp), tint = iconTint) }
+                    IconButton(onClick = { showBackupCodeDialog = true }, modifier = Modifier.size(32.dp)) { Icon(AppIcons.OpenInNew, null, modifier = Modifier.size(20.dp), tint = iconTint) }
                 } else {
-                    IconButton(onClick = { isVisible = !isVisible }, modifier = Modifier.size(32.dp)) { Icon(if(isVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility, null, modifier = Modifier.size(20.dp), tint = iconTint) }
+                    IconButton(onClick = { isVisible = !isVisible }, modifier = Modifier.size(32.dp)) { Icon(if(isVisible) AppIcons.VisibilityOff else AppIcons.Visibility, null, modifier = Modifier.size(20.dp), tint = iconTint) }
                 }
                 IconButton(onClick = { onEditRequest() }, modifier = Modifier.size(32.dp)) { Icon(Icons.Default.Edit, null, modifier = Modifier.size(20.dp), tint = iconTint) }
                 if (entry.category == 1) {
@@ -139,9 +139,9 @@ fun PasswordItemCard(
                         } else {
                             Toast.makeText(context, AppLanguage.t("All codes used", "所有验证码已用完"), Toast.LENGTH_SHORT).show()
                         }
-                    }, modifier = Modifier.size(32.dp)) { Icon(Icons.Default.ContentCopy, null, modifier = Modifier.size(20.dp), tint = iconTint) }
+                    }, modifier = Modifier.size(32.dp)) { Icon(AppIcons.ContentCopy, null, modifier = Modifier.size(20.dp), tint = iconTint) }
                 } else {
-                    IconButton(onClick = { copyToClipboard(context, entry.password, AppLanguage.t("Copied", "已复制")) }, modifier = Modifier.size(32.dp)) { Icon(Icons.Default.ContentCopy, null, modifier = Modifier.size(20.dp), tint = iconTint) }
+                    IconButton(onClick = { copyToClipboard(context, entry.password, AppLanguage.t("Copied", "已复制")) }, modifier = Modifier.size(32.dp)) { Icon(AppIcons.ContentCopy, null, modifier = Modifier.size(20.dp), tint = iconTint) }
                 }
                 IconButton(onClick = { showDeleteDialog = true }, modifier = Modifier.size(32.dp)) { Icon(Icons.Default.Delete, null, modifier = Modifier.size(20.dp), tint = if(hasCustomBg) Color(0xFFFF5252) else Color.Red.copy(alpha = 0.8f)) }
             }

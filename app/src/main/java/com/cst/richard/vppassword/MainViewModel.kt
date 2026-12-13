@@ -14,18 +14,20 @@ import androidx.lifecycle.viewModelScope
 import com.cst.richard.vppassword.ui.AppLanguage
 import com.cst.richard.vppassword.ui.Language
 import com.cst.richard.vppassword.ui.SortOrder
-import com.google.gson.Gson
-import com.google.gson.reflect.TypeToken
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
 import java.io.File
+import java.io.OutputStream
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val dao = AppDatabase.getDatabase(application).passwordDao()
@@ -44,7 +46,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _currentCategory = MutableStateFlow(0)
     val currentCategory: StateFlow<Int> = _currentCategory.asStateFlow()
 
-    private val _sortOrder = MutableStateFlow(SortOrder.values()[getSettingInt("sort_order", 0)])
+    private val _sortOrder = MutableStateFlow(
+        SortOrder.entries.getOrElse(getSettingInt("sort_order", 0)) { SortOrder.NEWEST }
+    )
     val sortOrder: StateFlow<SortOrder> = _sortOrder.asStateFlow()
 
     private val _isUnlocked = mutableStateOf(false)
@@ -59,7 +63,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _isBiometricEnabled = MutableStateFlow(getSetting("biometric_enabled", false))
     val isBiometricEnabled: StateFlow<Boolean> = _isBiometricEnabled.asStateFlow()
 
-    private val _currentLanguage = MutableStateFlow(Language.values()[getSettingInt("language_index", Language.EN.ordinal)])
+    private val _currentLanguage = MutableStateFlow(
+        Language.entries.getOrElse(getSettingInt("language_index", Language.EN.ordinal)) { Language.EN }
+    )
     val currentLanguage: StateFlow<Language> = _currentLanguage.asStateFlow()
 
     private val _bgBitmap = MutableStateFlow<ImageBitmap?>(null)
@@ -76,7 +82,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _customBgPath = MutableStateFlow(getSettingString("custom_bg_path", null))
     val customBgPath: StateFlow<String?> = _customBgPath.asStateFlow()
-    
+
     private val _pendingBgBitmap = MutableStateFlow<ImageBitmap?>(null)
     val pendingBgBitmap: StateFlow<ImageBitmap?> = _pendingBgBitmap.asStateFlow()
 
@@ -84,7 +90,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     var lastPickedUri: Uri? = null
 
     private val _enabledCategories = MutableStateFlow(
-        getSettingString("enabled_categories", "0,1,2")?.split(",")?.mapNotNull { it.toIntOrNull() }?.toSet() ?: setOf(0, 1, 2)
+        getSettingString("enabled_categories", "0,1,2")
+            ?.split(",")
+            ?.mapNotNull { it.toIntOrNull() }
+            ?.toSet()
+            ?.takeIf { it.isNotEmpty() }
+            ?: setOf(0, 1, 2)
     )
     val enabledCategories: StateFlow<Set<Int>> = _enabledCategories.asStateFlow()
 
@@ -96,6 +107,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _pendingImportJson = MutableStateFlow<String?>(null)
     val pendingImportJson: StateFlow<String?> = _pendingImportJson.asStateFlow()
+
+    private val _isImportHintShown = MutableStateFlow(getSetting("import_hint_shown", false))
+    val isImportHintShown: StateFlow<Boolean> = _isImportHintShown.asStateFlow()
 
     enum class ExportFormat { JSON, CSV, MARKDOWN, PDF, JSON_ENCRYPTED, CSV_ENCRYPTED }
     enum class ExportDestination { LOCAL, SHARE }
@@ -112,20 +126,26 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         AppLanguage.currentLanguage = _currentLanguage.value
         loadBackgroundImage()
         combine(
-            dao.getAllPasswords(),
+            dao.getAllPasswords().map { list ->
+                withContext(Dispatchers.Default) { list.map { SecurityUtils.decryptEntry(it) } }
+            },
             _searchQuery,
             _currentCategory,
             _sortOrder
         ) { all, query, cat, order ->
             _allSecrets.value = all
-            val filtered = all.filter { it.category == cat && (it.projectName.contains(query, ignoreCase = true) || it.account.contains(query, ignoreCase = true)) }
-            val sorted = when(order) {
+            val filtered = all.filter {
+                it.category == cat && (
+                    it.projectName.contains(query, ignoreCase = true) ||
+                        it.account.contains(query, ignoreCase = true)
+                    )
+            }
+            when (order) {
                 SortOrder.NAME_ASC -> filtered.sortedBy { it.projectName.lowercase() }
                 SortOrder.NAME_DESC -> filtered.sortedByDescending { it.projectName.lowercase() }
                 SortOrder.NEWEST -> filtered.sortedByDescending { it.id }
                 SortOrder.OLDEST -> filtered.sortedBy { it.id }
             }
-            sorted
         }.onEach { _passwordList.value = it }.launchIn(viewModelScope)
     }
 
@@ -138,19 +158,28 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun addPassword(projectName: String, account: String, pass: String, category: Int, notes: String = "") {
         viewModelScope.launch(Dispatchers.IO) {
-            dao.insert(PasswordEntry(projectName = projectName, account = account, password = pass, category = category, notes = notes))
+            val entry = PasswordEntry(
+                projectName = projectName,
+                account = account,
+                password = pass,
+                category = category,
+                notes = notes
+            )
+            dao.insert(SecurityUtils.encryptEntry(entry))
         }
     }
 
     fun updatePassword(entry: PasswordEntry) {
-        viewModelScope.launch(Dispatchers.IO) { dao.update(entry) }
+        viewModelScope.launch(Dispatchers.IO) {
+            dao.update(SecurityUtils.encryptEntry(entry))
+        }
     }
 
     fun toggleBackupCodeUsed(entry: PasswordEntry, code: String) {
         viewModelScope.launch(Dispatchers.IO) {
             val used = entry.usedCodes.split(",").filter { it.isNotBlank() }.toMutableSet()
             if (used.contains(code)) used.remove(code) else used.add(code)
-            dao.update(entry.copy(usedCodes = used.joinToString(",")))
+            dao.update(SecurityUtils.encryptEntry(entry.copy(usedCodes = used.joinToString(","))))
         }
     }
 
@@ -172,191 +201,231 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun setLanguage(lang: Language) { _currentLanguage.value = lang; AppLanguage.currentLanguage = lang; saveSettingInt("language_index", lang.ordinal) }
     fun setBgBlur(v: Float) { _bgBlur.value = v; saveSettingFloat("bg_blur", v) }
     fun setBgDim(v: Float) { _bgDim.value = v; saveSettingFloat("bg_dim", v) }
-    private val _isImportHintShown = MutableStateFlow(getSetting("import_hint_shown", false))
-    val isImportHintShown: StateFlow<Boolean> = _isImportHintShown.asStateFlow()
+    fun setImportHintShown() { _isImportHintShown.value = true; saveSetting("import_hint_shown", true) }
+    fun setBgScaleType(v: Int) { _bgScaleType.value = v; saveSettingInt("bg_scale_type", v) }
+    fun updatePendingImport(json: String?) { _pendingImportJson.value = json }
 
-    fun setImportHintShown() {
-        _isImportHintShown.value = true
-        saveSetting("import_hint_shown", true)
+    private fun entriesToJson(entries: List<PasswordEntry>): String {
+        val arr = JSONArray()
+        for (e in entries) {
+            arr.put(
+                JSONObject().apply {
+                    put("id", e.id)
+                    put("projectName", e.projectName)
+                    put("account", e.account)
+                    put("password", e.password)
+                    put("category", e.category)
+                    put("notes", e.notes)
+                    put("usedCodes", e.usedCodes)
+                }
+            )
+        }
+        return arr.toString()
     }
 
-    fun setBgScaleType(v: Int) { _bgScaleType.value = v; saveSettingInt("bg_scale_type", v) }
+    private fun jsonToEntries(json: String): List<PasswordEntry> {
+        val arr = JSONArray(json)
+        return List(arr.length()) { i ->
+            val obj = arr.getJSONObject(i)
+            PasswordEntry(
+                id = 0,
+                projectName = obj.optString("projectName", ""),
+                account = obj.optString("account", ""),
+                password = obj.optString("password", ""),
+                category = obj.optInt("category", 0),
+                notes = obj.optString("notes", ""),
+                usedCodes = obj.optString("usedCodes", "")
+            )
+        }
+    }
 
-    fun updatePendingImport(json: String?) { _pendingImportJson.value = json }
+    private fun splitCsvLine(line: String): List<String> {
+        val result = mutableListOf<String>()
+        val current = StringBuilder()
+        var inQuotes = false
+        for (c in line) {
+            when {
+                c == '"' -> inQuotes = !inQuotes
+                c == ',' && !inQuotes -> {
+                    result.add(current.toString().trim().removeSurrounding("\""))
+                    current.clear()
+                }
+                else -> current.append(c)
+            }
+        }
+        result.add(current.toString().trim().removeSurrounding("\""))
+        return result
+    }
 
     fun importData(content: String, onComplete: (Int) -> Unit, onError: () -> Unit) {
         val currentCat = _currentCategory.value
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 val trimmed = content.trim()
-                if (trimmed.startsWith("[")) {
-                    // 1. JSON Format
-                    val list: List<PasswordEntry>? = Gson().fromJson(trimmed, object : TypeToken<List<PasswordEntry>>() {}.type)
-                    if (list != null && list.any { it.category != currentCat }) {
-                        withContext(Dispatchers.Main) { onError() }
-                        return@launch
-                    }
-                    list?.forEach { dao.insert(it.copy(id = 0)) }
-                    withContext(Dispatchers.Main) { onComplete(list?.size ?: 0) }
-                } else if (content.contains("Project Name,Account,Password") && !content.contains("| Project |")) {
-                    // 2. VPP CSV Format
-                    val lines = content.lines().filter { it.isNotBlank() }
-                    val entriesToImport = mutableListOf<PasswordEntry>()
-                    lines.drop(1).forEach { line ->
-                        val parts = line.split(",").map { it.trim().removeSurrounding("\"") }
-                        if (parts.size >= 4) {
-                            val cat = parts[0].toIntOrNull() ?: 0
-                            if (cat == currentCat) {
-                                entriesToImport.add(PasswordEntry(projectName = parts[1], account = parts[2], password = parts[3], category = cat))
-                            } else {
-                                withContext(Dispatchers.Main) { onError() }
-                                return@launch
-                            }
+                when {
+                    trimmed.startsWith("[") -> {
+                        val list = jsonToEntries(trimmed)
+                        if (list.any { it.category != currentCat }) {
+                            withContext(Dispatchers.Main) { onError() }
+                            return@launch
                         }
+                        list.forEach { dao.insert(SecurityUtils.encryptEntry(it)) }
+                        withContext(Dispatchers.Main) { onComplete(list.size) }
                     }
-                    entriesToImport.forEach { dao.insert(it) }
-                    withContext(Dispatchers.Main) { onComplete(entriesToImport.size) }
-                } else if (content.lowercase().contains("name,url,username,password") || content.lowercase().contains("name,url,user,password")) {
-                    // 3. Google CSV Format
-                    val lines = content.lines().filter { it.isNotBlank() }
-                    if (lines.isEmpty()) { withContext(Dispatchers.Main) { onError() }; return@launch }
-                    
-                    fun splitCsv(line: String): List<String> {
-                        val result = mutableListOf<String>()
-                        var cur = StringBuilder(); var inQuotes = false; var i = 0
-                        while (i < line.length) {
-                            val c = line[i]
-                            if (c == '\"') inQuotes = !inQuotes
-                            else if (c == ',' && !inQuotes) {
-                                result.add(cur.toString().trim().removeSurrounding("\""))
-                                cur = StringBuilder()
-                            } else cur.append(c)
-                            i++
-                        }
-                        result.add(cur.toString().trim().removeSurrounding("\""))
-                        return result
-                    }
-
-                    val header = splitCsv(lines[0].lowercase())
-                    val nameIdx = header.indexOf("name"); val userIdx = header.indexOf("username").let { if (it == -1) header.indexOf("user") else it }; val passIdx = header.indexOf("password")
-                    
-                    if (nameIdx == -1 || passIdx == -1) { withContext(Dispatchers.Main) { onError() }; return@launch }
-                    
-                    var imported = 0
-                    for (i in 1 until lines.size) {
-                        val parts = splitCsv(lines[i])
-                        if (parts.size > maxOf(nameIdx, passIdx)) {
-                            val pName = parts[nameIdx]; val acc = if (userIdx != -1 && userIdx < parts.size) parts[userIdx] else ""; val pass = parts[passIdx]
-                            if (pName.isNotBlank() && pass.isNotBlank()) {
-                                dao.insert(PasswordEntry(projectName = pName, account = acc, password = pass, category = currentCat))
-                                imported++
-                            }
-                        }
-                    }
-                    withContext(Dispatchers.Main) { onComplete(imported) }
-                } else if (content.contains("|")) {
-                    // 4. Markdown/Text Table Format
-                    val lines = content.lines().filter { it.isNotBlank() }
-                    val entriesToImport = mutableListOf<PasswordEntry>()
-                    lines.forEach { line ->
-                        if (line.count { it == '|' } >= 2 && !line.contains(":---")) {
-                            val parts = line.split("|").map { it.trim() }.let { if (it.first().isEmpty()) it.drop(1) else it }.let { if (it.isNotEmpty() && it.last().isEmpty()) it.dropLast(1) else it }
-                            if (parts.size >= 3 && parts[0].lowercase() != "project") {
-                                val pName = parts[0]; val acc = parts[1]; val pass = parts[2].removeSurrounding("`")
-                                if (pName.isNotBlank() && pName != "---") {
-                                    entriesToImport.add(PasswordEntry(projectName = pName, account = acc, password = pass, category = currentCat))
+                    content.contains("Project Name,Account,Password") && !content.contains("| Project |") -> {
+                        val lines = content.lines().filter { it.isNotBlank() }
+                        val entriesToImport = mutableListOf<PasswordEntry>()
+                        lines.drop(1).forEach { line ->
+                            val parts = splitCsvLine(line)
+                            if (parts.size >= 4) {
+                                val cat = parts[0].toIntOrNull() ?: 0
+                                if (cat == currentCat) {
+                                    entriesToImport.add(
+                                        PasswordEntry(
+                                            projectName = parts[1],
+                                            account = parts[2],
+                                            password = parts[3],
+                                            category = cat
+                                        )
+                                    )
+                                } else {
+                                    withContext(Dispatchers.Main) { onError() }
+                                    return@launch
                                 }
                             }
                         }
-                    }
-                    if (entriesToImport.isNotEmpty()) {
-                        entriesToImport.forEach { dao.insert(it) }
+                        entriesToImport.forEach { dao.insert(SecurityUtils.encryptEntry(it)) }
                         withContext(Dispatchers.Main) { onComplete(entriesToImport.size) }
-                    } else {
-                        withContext(Dispatchers.Main) { onError() }
                     }
-                } else {
-                    withContext(Dispatchers.Main) { onError() }
-                }
-            } catch (e: Exception) { withContext(Dispatchers.Main) { onError() } }
-        }
-    }
-
-    fun prepareExport(format: ExportFormat, entries: List<PasswordEntry>, encryptionPassword: String? = null, onReady: (String) -> Unit) {
-        pendingExportFormat = format
-        viewModelScope.launch(Dispatchers.Default) {
-            val rawData = when(format) {
-                ExportFormat.JSON, ExportFormat.JSON_ENCRYPTED -> Gson().toJson(entries)
-                ExportFormat.CSV, ExportFormat.CSV_ENCRYPTED -> ExportUtils.generateCSV(entries)
-                ExportFormat.MARKDOWN -> ExportUtils.generateMarkdown(entries)
-                else -> "PDF_MARKER"
-            }
-            val finalData = if (encryptionPassword != null) "VPP_ENCRYPTED:" + CryptoUtils.encrypt(rawData, encryptionPassword) else rawData
-            withContext(Dispatchers.Main) { dataToExport = finalData; onReady(finalData) }
-        }
-    }
-
-    fun writeExportToStream(outputStream: java.io.OutputStream) {
-        viewModelScope.launch(Dispatchers.IO) {
-            if (pendingExportFormat == ExportFormat.PDF) ExportUtils.generatePDF(allSecrets.value, true, outputStream)
-            else outputStream.write(dataToExport.toByteArray(Charsets.UTF_8))
-            outputStream.close()
-        }
-    }
-
-    fun importGoogleCsv(csv: String, onComplete: (Int) -> Unit, onError: () -> Unit) {
-        viewModelScope.launch(Dispatchers.IO) {
-            try {
-                val lines = csv.lines().filter { it.isNotBlank() }
-                if (lines.isEmpty()) { withContext(Dispatchers.Main) { onError() }; return@launch }
-                
-                fun splitCsv(line: String): List<String> {
-                    val result = mutableListOf<String>()
-                    var current = StringBuilder()
-                    var inQuotes = false
-                    var i = 0
-                    while (i < line.length) {
-                        val c = line[i]
-                        if (c == '\"') inQuotes = !inQuotes
-                        else if (c == ',' && !inQuotes) {
-                            result.add(current.toString().trim().removeSurrounding("\""))
-                            current = StringBuilder()
-                        } else current.append(c)
-                        i++
-                    }
-                    result.add(current.toString().trim().removeSurrounding("\""))
-                    return result
-                }
-
-                val header = splitCsv(lines[0].lowercase())
-                val nameIdx = header.indexOf("name")
-                val userIdx = header.indexOf("username")
-                val passIdx = header.indexOf("password")
-                
-                if (nameIdx == -1 || passIdx == -1) { withContext(Dispatchers.Main) { onError() }; return@launch }
-                
-                var imported = 0
-                for (i in 1 until lines.size) {
-                    val parts = splitCsv(lines[i])
-                    if (parts.size > maxOf(nameIdx, passIdx)) {
-                        val projectName = parts[nameIdx]
-                        val account = if (userIdx != -1 && userIdx < parts.size) parts[userIdx] else ""
-                        val password = parts[passIdx]
-                        if (projectName.isNotBlank() && password.isNotBlank()) {
-                            dao.insert(PasswordEntry(projectName = projectName, account = account, password = password))
-                            imported++
+                    content.lowercase().contains("name,url,username,password") ||
+                        content.lowercase().contains("name,url,user,password") -> {
+                        val imported = parseAndInsertGoogleCsv(content, currentCat)
+                        if (imported < 0) {
+                            withContext(Dispatchers.Main) { onError() }
+                        } else {
+                            withContext(Dispatchers.Main) { onComplete(imported) }
                         }
                     }
+                    content.contains("|") -> {
+                        val lines = content.lines().filter { it.isNotBlank() }
+                        val entriesToImport = mutableListOf<PasswordEntry>()
+                        lines.forEach { line ->
+                            if (line.count { it == '|' } >= 2 && !line.contains(":---")) {
+                                val parts = line.split("|")
+                                    .map { it.trim() }
+                                    .let { if (it.first().isEmpty()) it.drop(1) else it }
+                                    .let { if (it.isNotEmpty() && it.last().isEmpty()) it.dropLast(1) else it }
+                                if (parts.size >= 3 && parts[0].lowercase() != "project") {
+                                    val pName = parts[0]
+                                    val acc = parts[1]
+                                    val pass = parts[2].removeSurrounding("`")
+                                    if (pName.isNotBlank() && pName != "---") {
+                                        entriesToImport.add(
+                                            PasswordEntry(
+                                                projectName = pName,
+                                                account = acc,
+                                                password = pass,
+                                                category = currentCat
+                                            )
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        if (entriesToImport.isNotEmpty()) {
+                            entriesToImport.forEach { dao.insert(SecurityUtils.encryptEntry(it)) }
+                            withContext(Dispatchers.Main) { onComplete(entriesToImport.size) }
+                        } else {
+                            withContext(Dispatchers.Main) { onError() }
+                        }
+                    }
+                    else -> withContext(Dispatchers.Main) { onError() }
                 }
-                withContext(Dispatchers.Main) { onComplete(imported) }
-            } catch (e: Exception) { withContext(Dispatchers.Main) { onError() } }
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) { onError() }
+            }
+        }
+    }
+
+    private suspend fun parseAndInsertGoogleCsv(csv: String, category: Int): Int {
+        val lines = csv.lines().filter { it.isNotBlank() }
+        if (lines.isEmpty()) return -1
+        val header = splitCsvLine(lines[0].lowercase())
+        val nameIdx = header.indexOf("name")
+        val userIdx = header.indexOf("username").takeIf { it != -1 } ?: header.indexOf("user")
+        val passIdx = header.indexOf("password")
+        if (nameIdx == -1 || passIdx == -1) return -1
+
+        var imported = 0
+        for (i in 1 until lines.size) {
+            val parts = splitCsvLine(lines[i])
+            if (parts.size > maxOf(nameIdx, passIdx)) {
+                val pName = parts[nameIdx]
+                val acc = if (userIdx != -1 && userIdx < parts.size) parts[userIdx] else ""
+                val pass = parts[passIdx]
+                if (pName.isNotBlank() && pass.isNotBlank()) {
+                    dao.insert(
+                        SecurityUtils.encryptEntry(
+                            PasswordEntry(projectName = pName, account = acc, password = pass, category = category)
+                        )
+                    )
+                    imported++
+                }
+            }
+        }
+        return imported
+    }
+
+    fun prepareExport(
+        format: ExportFormat,
+        entries: List<PasswordEntry>,
+        encryptionPassword: String? = null,
+        onReady: (String) -> Unit
+    ) {
+        pendingExportFormat = format
+        viewModelScope.launch(Dispatchers.Default) {
+            val rawData = when (format) {
+                ExportFormat.JSON, ExportFormat.JSON_ENCRYPTED -> entriesToJson(entries)
+                ExportFormat.CSV, ExportFormat.CSV_ENCRYPTED -> ExportUtils.generateCSV(entries)
+                ExportFormat.MARKDOWN -> ExportUtils.generateMarkdown(entries)
+                ExportFormat.PDF -> "PDF_MARKER"
+            }
+            val finalData = if (encryptionPassword != null) {
+                "VPP_ENCRYPTED:" + CryptoUtils.encrypt(rawData, encryptionPassword)
+            } else {
+                rawData
+            }
+            withContext(Dispatchers.Main) {
+                dataToExport = finalData
+                onReady(finalData)
+            }
+        }
+    }
+
+    fun writeExportToStream(outputStream: OutputStream, onDone: (() -> Unit)? = null) {
+        viewModelScope.launch(Dispatchers.IO) {
+            outputStream.use { os ->
+                if (pendingExportFormat == ExportFormat.PDF) {
+                    ExportUtils.generatePDF(allSecrets.value, true, os)
+                } else {
+                    os.write(dataToExport.toByteArray(Charsets.UTF_8))
+                }
+            }
+            if (onDone != null) {
+                withContext(Dispatchers.Main) { onDone() }
+            }
         }
     }
 
     fun pickBackground(uri: Uri?) {
         if (uri == null) { isPreviewingBg = false; return }
         viewModelScope.launch(Dispatchers.Main) {
-            val bitmap = withContext(Dispatchers.IO) { context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) } }
+            val bitmap = withContext(Dispatchers.IO) {
+                val options = BitmapFactory.Options().apply { inSampleSize = 2 }
+                context.contentResolver.openInputStream(uri)?.use {
+                    BitmapFactory.decodeStream(it, null, options)
+                }
+            }
             _pendingBgBitmap.value = bitmap?.asImageBitmap()
             isPreviewingBg = true
         }
@@ -366,11 +435,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch(Dispatchers.Main) {
             val uri = lastPickedUri
             if (uri != null) {
+                val destFile = File(context.filesDir, "custom_bg.jpg")
                 withContext(Dispatchers.IO) {
-                    val destFile = File(context.filesDir, "custom_bg.jpg")
-                    context.contentResolver.openInputStream(uri)?.use { input -> destFile.outputStream().use { input.copyTo(it) } }
+                    context.contentResolver.openInputStream(uri)?.use { input ->
+                        destFile.outputStream().use { input.copyTo(it) }
+                    }
                 }
-                val path = File(context.filesDir, "custom_bg.jpg").absolutePath
+                val path = destFile.absolutePath
                 _customBgPath.value = path
                 saveSettingString("custom_bg_path", path)
                 loadBackgroundImage()
@@ -406,6 +477,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val current = _selectedIds.value
         _selectedIds.value = _passwordList.value.map { it.id }.filter { !current.contains(it) }.toSet()
     }
+
     fun deleteSelected(onComplete: () -> Unit) {
         viewModelScope.launch(Dispatchers.IO) {
             dao.deleteBatch(_selectedIds.value.toList())

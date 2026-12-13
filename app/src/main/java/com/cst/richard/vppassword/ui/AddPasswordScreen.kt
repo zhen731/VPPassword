@@ -1,3 +1,9 @@
+@file:OptIn(
+    ExperimentalFoundationApi::class,
+    ExperimentalLayoutApi::class,
+    ExperimentalMaterial3Api::class
+)
+
 package com.cst.richard.vppassword.ui
 
 import androidx.activity.compose.BackHandler
@@ -30,7 +36,6 @@ import com.cst.richard.vppassword.ui.AppLanguage
 import com.cst.richard.vppassword.ui.EntryCategory
 import com.cst.richard.vppassword.ui.SortOrder
 import com.cst.richard.vppassword.ui.theme.VPPasswordTheme
-import com.google.gson.Gson
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
@@ -106,13 +111,13 @@ fun AddPasswordScreen(
                 actions = {
                     val iconMod = Modifier.size(28.dp)
                     if (isSelectionMode) {
-                        IconButton(onClick = { viewModel.selectAll() }) { Icon(Icons.Default.SelectAll, null) }
-                        IconButton(onClick = { viewModel.invertSelection() }) { Icon(Icons.Default.Flip, null) }
+                        IconButton(onClick = { viewModel.selectAll() }) { Icon(AppIcons.SelectAll, null) }
+                        IconButton(onClick = { viewModel.invertSelection() }) { Icon(AppIcons.Flip, null) }
                         IconButton(onClick = { viewModel.deleteSelected {} }) { Icon(Icons.Default.Delete, null, tint = Color.Red) }
                     } else if (!showSearchField) {
                         IconButton(onClick = { showSearchField = true }) { Icon(Icons.Default.Search, null) }
                         Spacer(modifier = Modifier.width(4.dp))
-                        IconButton(onClick = { viewModel.toggleSelectionMode(true) }) { Icon(Icons.Default.Rule, null) }
+                        IconButton(onClick = { viewModel.toggleSelectionMode(true) }) { Icon(AppIcons.Rule, null) }
                         Spacer(modifier = Modifier.width(4.dp))
                         
                         var showMenu by remember { mutableStateOf(false) }
@@ -126,13 +131,13 @@ fun AddPasswordScreen(
                                         if (isImportHintShown) onImportTrigger()
                                         else showImportHintDialog = true
                                     },
-                                    leadingIcon = { Icon(Icons.Default.FileOpen, null) }
+                                    leadingIcon = { Icon(AppIcons.FileOpen, null) }
                                 )
                                 HorizontalDivider()
                                 DropdownMenuItem(
                                     text = { Text(AppLanguage.t("Export Data", "导出备份与打印", "導出備份與打印", "データをエクスポート", "Exporter les données", "Daten exportieren", "데이터 내보내기", "Exportar datos")) },
                                     onClick = { showMenu = false; showExportWizard = true },
-                                    leadingIcon = { Icon(Icons.Default.FileDownload, null) }
+                                    leadingIcon = { Icon(AppIcons.FileDownload, null) }
                                 )
                                 HorizontalDivider()
                                 
@@ -140,7 +145,7 @@ fun AddPasswordScreen(
                                 DropdownMenuItem(
                                     text = { Text(AppLanguage.t("Sort Order", "排序方式", "排序方式", "並べ替え順序", "Ordre de tri", "Sortierreihenfolge", "정렬 순서", "Orden de clasificación")) },
                                     onClick = { showSortSubMenu = true },
-                                    leadingIcon = { Icon(Icons.Default.Sort, null) }
+                                    leadingIcon = { Icon(AppIcons.Sort, null) }
                                 )
                                 DropdownMenu(expanded = showSortSubMenu, onDismissRequest = { showSortSubMenu = false }) {
                                     SortOrder.values().forEach { order ->
@@ -188,7 +193,7 @@ fun AddPasswordScreen(
             if (listToShow.isEmpty()) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(Icons.Default.Inbox, null, modifier = Modifier.size(64.dp), tint = MaterialTheme.colorScheme.outline)
+                        Icon(AppIcons.Inbox, null, modifier = Modifier.size(64.dp), tint = MaterialTheme.colorScheme.outline)
                         Spacer(modifier = Modifier.height(16.dp))
                         Text(AppLanguage.t("No passwords found", "暂无密码记录", "暫無密碼記錄", "パスワードが見つかりません", "Aucun mot de passe trouvé", "Keine Passwörter gefunden", "비밀번호를 찾을 수 없습니다", "No se encontraron contraseñas"), color = MaterialTheme.colorScheme.outline)
                     }

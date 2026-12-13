@@ -2,6 +2,7 @@ package com.cst.richard.vppassword.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -78,19 +79,49 @@ fun SecuritySettings(viewModel: MainViewModel) {
     ) {
         SectionHeader(AppLanguage.t("Access Protection", "访问保护", "訪問保護", "アクセス保護", "Protection d'accès", "Zugriffsschutz", "액세스 보호", "Protección de acceso"))
         Card(modifier = Modifier.fillMaxWidth()) {
-            ListItem(
-                headlineContent = { Text(AppLanguage.t("Fingerprint Unlock", "指纹解锁", "指紋解鎖", "指紋認証", "Déverrouillage par empreinte", "Fingerabdruck", "지문 인식", "Desbloqueo por huella")) },
-                leadingContent = { Icon(Icons.Default.Fingerprint, null) },
-                trailingContent = {
-                    Switch(
-                        checked = isBiometricEnabled,
-                        onCheckedChange = { 
-                            if (!it) showBiometricWarning = true 
-                            else viewModel.setBiometricEnabled(true)
-                        }
+            Column {
+                ListItem(
+                    headlineContent = { Text(AppLanguage.t("Fingerprint Unlock", "指纹解锁", "指紋解鎖", "指紋認証", "Déverrouillage par empreinte", "Fingerabdruck", "지문 인식", "Desbloqueo por huella")) },
+                    leadingContent = { Icon(AppIcons.Fingerprint, null) },
+                    trailingContent = {
+                        Switch(
+                            checked = isBiometricEnabled,
+                            onCheckedChange = { 
+                                if (!it) showBiometricWarning = true 
+                                else viewModel.setBiometricEnabled(true)
+                            }
+                        )
+                    }
+                )
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                    val context = androidx.compose.ui.platform.LocalContext.current
+                    val autofillManager = remember(context) {
+                        context.getSystemService(android.view.autofill.AutofillManager::class.java)
+                    }
+                    val isAutofillEnabled = autofillManager?.hasEnabledAutofillServices() == true
+                    HorizontalDivider()
+                    ListItem(
+                        modifier = Modifier.clickable {
+                            val intent = android.content.Intent(android.provider.Settings.ACTION_REQUEST_SET_AUTOFILL_SERVICE).apply {
+                                data = android.net.Uri.parse("package:${context.packageName}")
+                            }
+                            runCatching { context.startActivity(intent) }
+                        },
+                        headlineContent = { Text(AppLanguage.t("System Autofill Service", "系统自动填充密码")) },
+                        supportingContent = {
+                            Text(
+                                if (isAutofillEnabled) {
+                                    AppLanguage.t("Enabled as system password provider", "已设为系统密码自动填充服务")
+                                } else {
+                                    AppLanguage.t("Tap to enable autofill in other apps", "点击开启，在其他应用输入密码时直接调用")
+                                }
+                            )
+                        },
+                        leadingContent = { Icon(AppIcons.VpnKey, null) },
+                        trailingContent = { Icon(AppIcons.OpenInNew, null, modifier = Modifier.size(18.dp)) }
                     )
                 }
-            )
+            }
         }
 
         SectionHeader(AppLanguage.t("Category Management", "栏目管理", "欄目管理", "カテゴリ管理", "Gestion des catégories", "Kategorie-Management", "카테고리 관리", "Gestión de categorías"))
@@ -181,7 +212,7 @@ fun AppearanceSettings(viewModel: MainViewModel, onPickImageTrigger: () -> Unit)
         Card(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Button(onClick = onPickImageTrigger, modifier = Modifier.fillMaxWidth()) {
-                    Icon(Icons.Default.Image, null, modifier = Modifier.size(20.dp))
+                    Icon(AppIcons.Image, null, modifier = Modifier.size(20.dp))
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(AppLanguage.t("Pick Background", "选择背景图片", "選擇背景圖片", "背景画像を選択", "Choisir une image", "Hintergrund wählen", "배경 이미지 선택", "Elegir fondo"))
                 }
@@ -214,14 +245,14 @@ fun AppearanceSettings(viewModel: MainViewModel, onPickImageTrigger: () -> Unit)
 
                         Column {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Default.BlurOn, null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Icon(AppIcons.BlurOn, null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(AppLanguage.t("Blur Intensity", "虚化程度", "虚化程度", "ぼかし强度", "Flou", "Unschärfe", "블러 강도", "Desenfoque"), style = MaterialTheme.typography.labelSmall)
                             }
                             Slider(value = bgBlur, onValueChange = { viewModel.setBgBlur(it) }, valueRange = 0f..25f)
                             
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Default.Brightness6, null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Icon(AppIcons.Brightness6, null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(AppLanguage.t("Darkness Intensity", "暗度程度", "暗度程度", "暗さ强度", "Obscurité", "Dunkelheit", "어두움 정도", "Oscuridad"), style = MaterialTheme.typography.labelSmall)
                             }
@@ -232,7 +263,7 @@ fun AppearanceSettings(viewModel: MainViewModel, onPickImageTrigger: () -> Unit)
                                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.errorContainer, contentColor = MaterialTheme.colorScheme.error)
                             ) {
-                                Icon(Icons.Default.NoPhotography, null, modifier = Modifier.size(18.dp))
+                                Icon(AppIcons.NoPhotography, null, modifier = Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(AppLanguage.t("Remove Background", "移除背景", "移除背景", "背景を削除", "Supprimer l'arrière-plan", "Hintergrund entfernen", "배경 제거", "Quitar fondo"))
                             }
