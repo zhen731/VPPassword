@@ -96,7 +96,11 @@ fun AddPasswordScreen(
                             placeholder = AppLanguage.t("Search...", "搜索密码...", "搜索密碼...", "検索...", "Rechercher...", "Suchen...", "검색...", "Buscar...")
                         )
                     } else {
-                        Text("VPPassword")
+                        Text(
+                            "VPPassword",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.SemiBold
+                        )
                     }
                 },
                 navigationIcon = {
@@ -165,8 +169,10 @@ fun AddPasswordScreen(
             if (!isSelectionMode) {
                 FloatingActionButton(
                     onClick = { showAddScreen = true },
+                    shape = RoundedCornerShape(18.dp),
                     containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                    elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 4.dp)
                 ) { Icon(Icons.Default.Add, null) }
             }
         },

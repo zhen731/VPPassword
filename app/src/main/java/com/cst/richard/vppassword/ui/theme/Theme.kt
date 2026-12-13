@@ -14,7 +14,7 @@ enum class ThemeVariant(val titleEn: String, val titleCn: String) {
     ROYAL_NAVY("Royal Navy", "皇家海军蓝"),
     TITANIUM_MATTE("Titanium Matte", "钛晶灰");
 
-    fun getTitle(): String = when(this) {
+    fun getTitle(): String = when (this) {
         PEBBLE_LIGHT -> com.cst.richard.vppassword.ui.AppLanguage.t("Pebble Light", "鹅卵石浅色", "鵝卵石淺色", "ペブルライト", "Pebble Light", "Pebble Light", "조약돌 라이트", "Pebble Light")
         MIDNIGHT_DARK -> com.cst.richard.vppassword.ui.AppLanguage.t("Midnight Dark", "午夜极暗", "午夜極暗", "ミッドナイトダーク", "Minuit sombre", "Mitternachtsdunkel", "미드나잇 다크", "Medianoche oscuro")
         OCEAN_BLUE -> com.cst.richard.vppassword.ui.AppLanguage.t("Ocean Blue", "深海静谧青", "深海靜謐青", "オーシャンブルー", "Bleu océan", "Ozeanblau", "오션 블루", "Azul océano")
@@ -25,69 +25,101 @@ enum class ThemeVariant(val titleEn: String, val titleCn: String) {
 }
 
 val MidnightColorScheme = darkColorScheme(
-    primary = SoftCyan,
-    onPrimary = DeepBlack,
-    secondary = AccentGold,
-    background = DeepBlack,
-    surface = DarkGrey,
-    surfaceVariant = CardGrey,
-    onBackground = Color.White,
-    onSurface = Color.White,
-    onSurfaceVariant = Color.White.copy(alpha = 0.7f)
+    primary = Color(0xFF7DD3FC),
+    onPrimary = Color(0xFF082032),
+    primaryContainer = Color(0xFF16324A),
+    onPrimaryContainer = Color(0xFFBAE6FD),
+    secondary = Color(0xFFE5C185),
+    onSecondary = Color(0xFF1A140B),
+    background = Color(0xFF0B0E14),
+    surface = Color(0xFF131822),
+    surfaceVariant = Color(0xFF1D2432),
+    onBackground = Color(0xFFF1F5F9),
+    onSurface = Color(0xFFF1F5F9),
+    onSurfaceVariant = Color(0xFF94A3B8),
+    outline = Color(0xFF475569),
+    outlineVariant = Color(0xFF283244)
 )
 
 val PebbleColorScheme = lightColorScheme(
-    primary = Color(0xFF007AFF),
+    primary = Color(0xFF1E3A5F),
     onPrimary = Color.White,
-    secondary = AccentGold,
-    background = Color(0xFFF2F2F7),
-    surface = Color.White,
-    surfaceVariant = Color(0xFFE5E5EA),
-    onBackground = Color.Black,
-    onSurface = Color.Black,
-    onSurfaceVariant = Color.Black.copy(alpha = 0.7f)
+    primaryContainer = Color(0xFFDCE7F5),
+    onPrimaryContainer = Color(0xFF102A43),
+    secondary = Color(0xFFB68D40),
+    onSecondary = Color.White,
+    background = Color(0xFFF6F5F2),
+    surface = Color(0xFFFFFFFF),
+    surfaceVariant = Color(0xFFECEAE4),
+    onBackground = Color(0xFF1A1C1E),
+    onSurface = Color(0xFF1A1C1E),
+    onSurfaceVariant = Color(0xFF5F656D),
+    outline = Color(0xFFB8B5AD),
+    outlineVariant = Color(0xFFE2DFD7)
 )
 
 val OceanColorScheme = darkColorScheme(
-    primary = OceanAccent,
-    background = OceanBlueDark,
-    surface = OceanBlueDark,
-    surfaceVariant = OceanCard,
-    onBackground = Color.White,
-    onSurface = Color.White
+    primary = Color(0xFF5EEAD4),
+    onPrimary = Color(0xFF062925),
+    primaryContainer = Color(0xFF133B4E),
+    onPrimaryContainer = Color(0xFFCCFBF1),
+    secondary = Color(0xFF93C5FD),
+    background = Color(0xFF081426),
+    surface = Color(0xFF0F2038),
+    surfaceVariant = Color(0xFF182D4A),
+    onBackground = Color(0xFFEFF6FF),
+    onSurface = Color(0xFFEFF6FF),
+    onSurfaceVariant = Color(0xFF94B0CB),
+    outline = Color(0xFF3A5576),
+    outlineVariant = Color(0xFF1F3857)
 )
 
 val ForestColorScheme = darkColorScheme(
-    primary = ForestAccent,
-    background = ForestGreenDark,
-    surface = ForestGreenDark,
-    surfaceVariant = ForestCard,
-    onBackground = Color.White,
-    onSurface = Color.White
+    primary = Color(0xFF86EFAC),
+    onPrimary = Color(0xFF0A2615),
+    primaryContainer = Color(0xFF1F3B29),
+    onPrimaryContainer = Color(0xFFDCFCE7),
+    secondary = Color(0xFFD9C398),
+    background = Color(0xFF111813),
+    surface = Color(0xFF19231C),
+    surfaceVariant = Color(0xFF243228),
+    onBackground = Color(0xFFF0F5F1),
+    onSurface = Color(0xFFF0F5F1),
+    onSurfaceVariant = Color(0xFF9CB0A1),
+    outline = Color(0xFF425948),
+    outlineVariant = Color(0xFF2A3B2F)
 )
 
 val TitaniumColorScheme = darkColorScheme(
-    primary = TitaniumAccent,
-    onPrimary = TitaniumGrey,
-    secondary = TitaniumAccent,
-    background = TitaniumGrey,
-    surface = TitaniumGrey,
-    surfaceVariant = TitaniumCard,
-    onBackground = Color.White,
-    onSurface = Color.White,
-    onSurfaceVariant = Color.White.copy(alpha = 0.7f)
+    primary = Color(0xFFE2E8F0),
+    onPrimary = Color(0xFF18181B),
+    primaryContainer = Color(0xFF3F3F46),
+    onPrimaryContainer = Color(0xFFF4F4F5),
+    secondary = Color(0xFFD4AF37),
+    background = Color(0xFF1C1C1E),
+    surface = Color(0xFF262629),
+    surfaceVariant = Color(0xFF333338),
+    onBackground = Color(0xFFFAFAFA),
+    onSurface = Color(0xFFFAFAFA),
+    onSurfaceVariant = Color(0xFFA1A1AA),
+    outline = Color(0xFF52525B),
+    outlineVariant = Color(0xFF3A3A40)
 )
 
 val RoyalNavyColorScheme = darkColorScheme(
-    primary = ChampagneGold,
-    onPrimary = RoyalNavyDark,
-    secondary = ChampagneGold,
-    background = RoyalNavyDark,
-    surface = RoyalNavyDark,
-    surfaceVariant = NavyCard,
-    onBackground = ChampagneGold,
-    onSurface = ChampagneGold,
-    onSurfaceVariant = ChampagneGold.copy(alpha = 0.7f)
+    primary = Color(0xFFE8D3A2),
+    onPrimary = Color(0xFF0B192C),
+    primaryContainer = Color(0xFF16325B),
+    onPrimaryContainer = Color(0xFFF7E7CE),
+    secondary = Color(0xFFC5A869),
+    background = Color(0xFF071426),
+    surface = Color(0xFF0E213C),
+    surfaceVariant = Color(0xFF172F52),
+    onBackground = Color(0xFFF7E7CE),
+    onSurface = Color(0xFFF7E7CE),
+    onSurfaceVariant = Color(0xFFB8A98E),
+    outline = Color(0xFF4B5D78),
+    outlineVariant = Color(0xFF20385B)
 )
 
 @Composable

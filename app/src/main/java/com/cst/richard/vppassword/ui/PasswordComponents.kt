@@ -43,8 +43,12 @@ fun PasswordItemCard(
     var showBackupCodeDialog by remember { mutableStateOf(false) }
     val context = LocalContext.current
 
-    val cardColor = if (hasCustomBg) MaterialTheme.colorScheme.surface.copy(alpha = 0.85f) else MaterialTheme.colorScheme.surface
-    val cardBorder = if (isSelected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null
+    val cardColor = if (hasCustomBg) MaterialTheme.colorScheme.surface.copy(alpha = 0.82f) else MaterialTheme.colorScheme.surface
+    val cardBorder = if (isSelected) {
+        BorderStroke(1.8.dp, MaterialTheme.colorScheme.primary)
+    } else {
+        BorderStroke(0.8.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (hasCustomBg) 0.35f else 0.7f))
+    }
 
     Card(
         modifier = Modifier.fillMaxWidth().animateContentSize()
@@ -59,20 +63,41 @@ fun PasswordItemCard(
                 },
                 onLongClick = { onToggleSelection() }
             ),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(
-            containerColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer else cardColor
+            containerColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.85f) else cardColor
         ),
         border = cardBorder,
-        elevation = CardDefaults.cardElevation(defaultElevation = if (hasCustomBg) 4.dp else 2.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = if (hasCustomBg) 4.dp else 1.dp)
     ) {
-        Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             if (isSelectionMode) {
                 Checkbox(
                     checked = isSelected,
                     onCheckedChange = { onToggleSelection() },
                     modifier = Modifier.padding(end = 8.dp)
                 )
+            } else {
+                // Monogram squircle badge
+                val badgeText = entry.projectName.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "#"
+                Surface(
+                    modifier = Modifier.size(42.dp),
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.75f)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = badgeText,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.width(12.dp))
             }
             Column(modifier = Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -83,41 +108,48 @@ fun PasswordItemCard(
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     if (entry.category == 1) {
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Icon(AppIcons.FactCheck, null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Icon(AppIcons.FactCheck, null, modifier = Modifier.size(15.dp), tint = MaterialTheme.colorScheme.primary)
                     }
                 }
                 if (entry.account.isNotBlank()) {
                     Text(
                         entry.account,
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 if (entry.notes.isNotBlank()) {
                     Text(
                         entry.notes,
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.8f),
+                        color = MaterialTheme.colorScheme.secondary,
                         modifier = Modifier.padding(top = 2.dp)
                     )
                 }
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(6.dp))
                 if (entry.category == 1) {
                     val codes = entry.password.split(Regex("[\\s,]+")).filter { it.isNotBlank() }
                     val used = entry.usedCodes.split(",").toSet()
                     val availableCount = codes.count { !used.contains(it) }
                     Text(
                         AppLanguage.t("$availableCount codes remaining", "剩余 $availableCount 个码", "剩餘 $availableCount 個碼", "残り $availableCount 個", "$availableCount codes restants", "$availableCount Codes übrig", "${availableCount}개 남음", "Quedan $availableCount códigos"),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (availableCount > 0) MaterialTheme.colorScheme.primary else Color.Red
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (availableCount > 0) MaterialTheme.colorScheme.primary else Color(0xFFEF5350)
                     )
                 } else {
-                    Text(
-                        if(isVisible) entry.password else "•••••••••", 
-                        fontFamily = FontFamily.Monospace, 
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
-                    )
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+                    ) {
+                        Text(
+                            text = if (isVisible) entry.password else "•••••••••",
+                            fontFamily = FontFamily.Monospace,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.88f),
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        )
+                    }
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {

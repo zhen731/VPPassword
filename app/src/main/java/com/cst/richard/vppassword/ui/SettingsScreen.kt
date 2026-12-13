@@ -70,6 +70,7 @@ fun SettingsScreen(
 @Composable
 fun SecuritySettings(viewModel: MainViewModel) {
     val isBiometricEnabled by viewModel.isBiometricEnabled.collectAsState()
+    val allowScreenshots by viewModel.allowScreenshots.collectAsState()
     val enabledCategories by viewModel.enabledCategories.collectAsState()
     var showBiometricWarning by remember { mutableStateOf(false) }
 
@@ -90,6 +91,26 @@ fun SecuritySettings(viewModel: MainViewModel) {
                                 if (!it) showBiometricWarning = true 
                                 else viewModel.setBiometricEnabled(true)
                             }
+                        )
+                    }
+                )
+                HorizontalDivider()
+                ListItem(
+                    headlineContent = { Text(AppLanguage.t("Allow Screenshots", "允许截屏", "允許截圖", "スクリーンショットを許可", "Autoriser les captures", "Screenshots erlauben", "스크린샷 허용", "Permitir capturas")) },
+                    supportingContent = {
+                        Text(
+                            if (allowScreenshots) {
+                                AppLanguage.t("Screenshots & screen recording allowed", "已允许截屏与录屏")
+                            } else {
+                                AppLanguage.t("Protected from screenshots & recording", "已禁止截屏与录屏")
+                            }
+                        )
+                    },
+                    leadingContent = { Icon(AppIcons.NoPhotography, null) },
+                    trailingContent = {
+                        Switch(
+                            checked = allowScreenshots,
+                            onCheckedChange = { viewModel.setAllowScreenshots(it) }
                         )
                     }
                 )

@@ -11,6 +11,9 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.core.content.FileProvider
 import androidx.fragment.app.FragmentActivity
 import com.cst.richard.vppassword.ui.AppLanguage
@@ -137,6 +140,14 @@ class MainActivity : FragmentActivity() {
         }
         setHighRefreshRate()
         setContent {
+            val allowScreenshots by viewModel.allowScreenshots.collectAsState()
+            LaunchedEffect(allowScreenshots) {
+                if (allowScreenshots) {
+                    window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                } else {
+                    window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                }
+            }
             VPPasswordApp(
                 viewModel = viewModel,
                 onPickImageTrigger = {

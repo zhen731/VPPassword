@@ -63,6 +63,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _isBiometricEnabled = MutableStateFlow(getSetting("biometric_enabled", false))
     val isBiometricEnabled: StateFlow<Boolean> = _isBiometricEnabled.asStateFlow()
 
+    private val _allowScreenshots = MutableStateFlow(getSetting("allow_screenshots", true))
+    val allowScreenshots: StateFlow<Boolean> = _allowScreenshots.asStateFlow()
+
     private val _currentLanguage = MutableStateFlow(
         Language.entries.getOrElse(getSettingInt("language_index", Language.EN.ordinal)) { Language.EN }
     )
@@ -198,6 +201,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setThemeVariant(v: Int) { _themeVariant.value = v; saveSettingInt("theme_variant", v) }
     fun setBiometricEnabled(enabled: Boolean) { _isBiometricEnabled.value = enabled; saveSetting("biometric_enabled", enabled) }
+    fun setAllowScreenshots(allow: Boolean) { _allowScreenshots.value = allow; saveSetting("allow_screenshots", allow) }
     fun setLanguage(lang: Language) { _currentLanguage.value = lang; AppLanguage.currentLanguage = lang; saveSettingInt("language_index", lang.ordinal) }
     fun setBgBlur(v: Float) { _bgBlur.value = v; saveSettingFloat("bg_blur", v) }
     fun setBgDim(v: Float) { _bgDim.value = v; saveSettingFloat("bg_dim", v) }
